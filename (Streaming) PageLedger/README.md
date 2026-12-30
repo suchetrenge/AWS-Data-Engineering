@@ -4,6 +4,10 @@ Streaming usage metering and budget alerting on AWS for a document-processing
 API. PageLedger turns completed processing events into deduplicated customer
 usage totals, estimated charges, and asynchronous budget alerts.
 
+![PageLedger architecture](assets/PageLedger-animated.gif)
+
+### High-Level Architecture
+
 ![PageLedger high-level architecture](docs/architecture-high-level.png)
 
 ## How it works
