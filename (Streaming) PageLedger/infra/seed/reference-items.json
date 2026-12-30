@@ -1,0 +1,67 @@
+{
+  "rates": [
+    {
+      "rate_id": "document-v1",
+      "rate_per_page": "0.40",
+      "currency": "INR",
+      "service": "document_extraction"
+    },
+    {
+      "rate_id": "document-v2",
+      "rate_per_page": "0.30",
+      "currency": "INR",
+      "service": "document_extraction"
+    }
+  ],
+  "contracts": [
+    {
+      "tenant_id": "meridian-legal",
+      "contract_version": "v1",
+      "rate_id": "document-v1",
+      "budget_amount": "500",
+      "budget_policy_version": "monthly-500-v1",
+      "valid_from": "2026-01-01T00:00:00Z",
+      "valid_to": "2026-10-18T12:00:00Z"
+    },
+    {
+      "tenant_id": "meridian-legal",
+      "contract_version": "v2",
+      "rate_id": "document-v2",
+      "budget_amount": "500",
+      "budget_policy_version": "monthly-500-v1",
+      "valid_from": "2026-10-18T12:00:00Z"
+    },
+    {
+      "tenant_id": "northstar-lending",
+      "contract_version": "v1",
+      "rate_id": "document-v1",
+      "budget_amount": "75000",
+      "budget_policy_version": "monthly-scale-v1",
+      "valid_from": "2026-01-01T00:00:00Z"
+    },
+    {
+      "tenant_id": "harborline-claims",
+      "contract_version": "v1",
+      "rate_id": "document-v1",
+      "budget_amount": "30000",
+      "budget_policy_version": "monthly-scale-v1",
+      "valid_from": "2026-01-01T00:00:00Z"
+    },
+    {
+      "tenant_id": "cedar-logistics",
+      "contract_version": "v1",
+      "rate_id": "document-v1",
+      "budget_amount": "20000",
+      "budget_policy_version": "monthly-scale-v1",
+      "valid_from": "2026-01-01T00:00:00Z"
+    },
+    {
+      "tenant_id": "quill-invoices",
+      "contract_version": "v1",
+      "rate_id": "document-v1",
+      "budget_amount": "15000",
+      "budget_policy_version": "monthly-scale-v1",
+      "valid_from": "2026-01-01T00:00:00Z"
+    }
+  ]
+}

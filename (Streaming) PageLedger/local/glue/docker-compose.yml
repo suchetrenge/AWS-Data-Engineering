@@ -1,0 +1,76 @@
+# Local AWS Glue 5.0 runtime for PageLedger.
+#
+# Runs the same Glue libraries as AWS Glue 5.0 (Spark 3.5.4, Python 3.11,
+# single image for batch + streaming) on your machine, while reading the real
+# Kinesis stream and writing staged output / checkpoints to the real S3 bucket.
+# No AWS Glue job or DPU is used; Kinesis, S3, Redshift, etc. still bill as usual.
+#
+# Usage (from the repository root):
+#   cp local/glue/.env.example local/glue/.env   # then edit values
+#   docker compose -f local/glue/docker-compose.yml up -d
+#   docker compose -f local/glue/docker-compose.yml exec glue-local bash
+#   docker compose -f local/glue/docker-compose.yml run --rm --service-ports glue-local \
+#       "spark-submit /home/hadoop/workspace/glue/usage_stream.py --JOB_NAME=..."
+#   docker compose -f local/glue/docker-compose.yml down
+#
+# See docs/local-glue.md for prerequisites, planned job arguments, outputs,
+# cost notes, limitations and troubleshooting.
+
+services:
+  glue-local:
+    image: pageledger-glue-local:5.0
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        GLUE_IMAGE: ${GLUE_IMAGE:-public.ecr.aws/glue/aws-glue-libs:5.0.10}
+        GLUE_UID: ${GLUE_UID:-1000}
+        GLUE_GID: ${GLUE_GID:-1000}
+    init: true
+    working_dir: /home/hadoop/workspace
+    # The image entrypoint is `bash -l`; using `bash -lc` lets the command be a
+    # single shell string (spark-submit, pyspark, bash, or the idle loop below).
+    entrypoint: ["/bin/bash", "-lc"]
+    command:
+      - "trap 'exit 0' TERM INT; sleep infinity & wait"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      AWS_DEFAULT_REGION: ${AWS_REGION:-us-east-1}
+      AWS_PROFILE: ${AWS_PROFILE:-default}
+      # Advertise a host-reachable URL in Spark UI links.
+      SPARK_PUBLIC_DNS: localhost
+      # Numeric host UIDs may have no passwd entry; use explicit mounted paths.
+      AWS_CONFIG_FILE: /home/hadoop/.aws/config
+      AWS_SHARED_CREDENTIALS_FILE: /home/hadoop/.aws/credentials
+      # Ivy needs an absolute writable JVM home when the host UID has no image user.
+      JAVA_TOOL_OPTIONS: "-Duser.home=/tmp"
+      PL_ENV: ${PL_ENV:-dev}
+      PL_STREAM_NAME: ${PL_STREAM_NAME:-pl-dev-usage-stream}
+      PL_DATA_BUCKET: ${PL_DATA_BUCKET:-}
+      PL_WORKGROUP_NAME: ${PL_WORKGROUP_NAME:-pl-dev-workgroup}
+      PL_DATABASE: ${PL_DATABASE:-pageledger}
+      GLUE_GENERATION: ${GLUE_GENERATION:-local-001}
+      GLUE_PROCESSING_VERSION: ${GLUE_PROCESSING_VERSION:-v1}
+    volumes:
+      # Host AWS profile (SSO/role credentials). Kept read-write so SSO token
+      # cache refreshes keep working while the container is running.
+      - ${HOME}/.aws:/home/hadoop/.aws
+      # Project code, read-only. Edit on the host; restart the job to pick up.
+      - ../../glue:/home/hadoop/workspace/glue:ro
+      - ../../src:/home/hadoop/workspace/src:ro
+      - ../../docs:/home/hadoop/workspace/docs:ro
+    ports:
+      # Live Spark UI plus default retry ports, bound to the local machine.
+      - "127.0.0.1:4040:4040"
+      - "127.0.0.1:4041-4056:4041-4056"
+      # History UI when a history server is explicitly configured and started.
+      - "127.0.0.1:18080:18080"
+    extra_hosts:
+      # Reach services bound on the host (e.g. LocalStack) if added later.
+      - "host.docker.internal:host-gateway"
+    stdin_open: true
+    tty: true
+    stop_grace_period: 30s
